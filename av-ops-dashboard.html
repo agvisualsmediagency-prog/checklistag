@@ -1,0 +1,785 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>AV OPS — Accountability Dashboard</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800;900&family=JetBrains+Mono:wght@400;700;800&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #08090c;
+  --bg2: #0d0f14;
+  --surface: rgba(255,255,255,0.02);
+  --border: rgba(255,255,255,0.05);
+  --text: #d4d4d4;
+  --text2: #888;
+  --text3: #555;
+  --orange: #f97316;
+  --blue: #3b82f6;
+  --purple: #a78bfa;
+  --green: #22c55e;
+  --red: #ef4444;
+  --orange-bg: rgba(249,115,22,0.08);
+  --blue-bg: rgba(59,130,246,0.08);
+}
+* { box-sizing:border-box; margin:0; padding:0; }
+body { font-family:'Outfit',sans-serif; background:var(--bg); color:var(--text); min-height:100vh; overflow-x:hidden; }
+::-webkit-scrollbar { width:5px; }
+::-webkit-scrollbar-track { background:transparent; }
+::-webkit-scrollbar-thumb { background:rgba(255,255,255,0.06); border-radius:10px; }
+input, select, button { font-family:inherit; }
+
+/* Animations */
+@keyframes fadeIn { from{opacity:0;transform:translateY(8px)} to{opacity:1;transform:translateY(0)} }
+@keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.5} }
+@keyframes slideUp { from{opacity:0;transform:translateY(20px)} to{opacity:1;transform:translateY(0)} }
+.fade-in { animation: fadeIn 0.35s ease both; }
+.slide-up { animation: slideUp 0.4s cubic-bezier(.4,0,.2,1) both; }
+
+/* Login */
+.login-wrap { min-height:100vh; display:flex; align-items:center; justify-content:center; padding:20px;
+  background:radial-gradient(ellipse at 30% 20%, rgba(249,115,22,0.06) 0%, transparent 60%),
+             radial-gradient(ellipse at 70% 80%, rgba(59,130,246,0.04) 0%, transparent 60%), var(--bg); }
+.login-card { width:100%; max-width:340px; text-align:center; }
+.login-logo { font-family:'JetBrains Mono',monospace; font-size:32px; font-weight:800; color:var(--orange); letter-spacing:-1px; margin-bottom:4px; }
+.login-sub { font-size:10px; color:var(--text3); letter-spacing:3px; font-weight:600; margin-bottom:36px; }
+.login-btn { width:100%; padding:14px; border-radius:10px; border:1.5px solid var(--border); background:var(--surface);
+  color:var(--text); font-size:14px; font-weight:600; cursor:pointer; transition:all 0.2s; margin-bottom:10px;
+  display:flex; align-items:center; justify-content:center; gap:10px; }
+.login-btn:hover { border-color:var(--orange); background:var(--orange-bg); }
+.login-btn .dot { width:10px; height:10px; border-radius:50%; }
+
+/* Layout */
+.app { display:none; }
+.app.active { display:block; }
+.header { background:linear-gradient(180deg, var(--bg2) 0%, var(--bg) 100%); border-bottom:1px solid rgba(249,115,22,0.08);
+  padding:14px 16px 0; position:sticky; top:0; z-index:100; }
+.header-inner { max-width:720px; margin:0 auto; }
+.header-top { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:8px; }
+.logo { font-family:'JetBrains Mono',monospace; font-size:18px; font-weight:800; color:var(--orange); letter-spacing:-0.5px; }
+.logo-sub { font-size:8px; color:var(--text3); letter-spacing:2.5px; font-weight:600; }
+.user-pill { display:flex; align-items:center; gap:8px; padding:4px 12px 4px 8px; border-radius:20px;
+  background:var(--surface); border:1px solid var(--border); }
+.user-dot { width:8px; height:8px; border-radius:50%; }
+.user-name { font-size:11px; font-weight:600; color:var(--text2); }
+.logout-btn { background:none; border:none; color:var(--text3); font-size:9px; cursor:pointer; padding:2px 6px;
+  border-radius:4px; font-weight:600; letter-spacing:0.5px; }
+.logout-btn:hover { color:var(--red); }
+
+/* Tabs */
+.tabs { display:flex; gap:2px; margin-top:12px; }
+.tab { padding:7px 14px; font-size:10px; font-weight:700; letter-spacing:1.5px; background:transparent;
+  color:var(--text3); border:none; cursor:pointer; border-bottom:2px solid transparent; border-radius:4px 4px 0 0;
+  transition:all 0.2s; }
+.tab.active { background:var(--orange-bg); color:var(--orange); border-bottom-color:var(--orange); }
+
+/* Content */
+.content { padding:16px; max-width:720px; margin:0 auto; }
+
+/* Filters */
+.filters { display:flex; gap:5px; flex-wrap:wrap; margin-bottom:14px; }
+.fbtn { padding:4px 10px; font-size:9px; font-weight:700; letter-spacing:0.8px; border-radius:16px;
+  cursor:pointer; transition:all 0.15s; border:1px solid var(--border); background:rgba(255,255,255,0.02); color:var(--text3); }
+.fbtn.active { background:var(--orange-bg); color:var(--orange); border-color:rgba(249,115,22,0.25); }
+.fbtn.active-blue { background:var(--blue-bg); color:var(--blue); border-color:rgba(59,130,246,0.25); }
+.fbtn.active-purple { background:rgba(167,139,250,0.08); color:var(--purple); border-color:rgba(167,139,250,0.25); }
+.fbtn.active-gray { background:rgba(255,255,255,0.05); color:#aaa; border-color:rgba(255,255,255,0.12); }
+.sep { width:1px; background:var(--border); margin:0 3px; align-self:stretch; }
+
+/* Task group */
+.freq-header { display:flex; align-items:center; justify-content:space-between; margin-bottom:6px; }
+.freq-bar { width:3px; height:14px; border-radius:2px; margin-right:6px; }
+.freq-label { font-size:10px; font-weight:800; letter-spacing:1.5px; }
+.freq-count { font-size:10px; color:var(--text3); margin-left:6px; }
+.freq-score { font-size:11px; font-weight:700; }
+
+.task-group { background:var(--surface); border-radius:10px; border:1px solid var(--border); overflow:hidden; margin-bottom:18px; }
+.task-row { padding:9px 12px; border-bottom:1px solid rgba(255,255,255,0.025); display:flex; align-items:center; gap:8px;
+  transition:background 0.15s; }
+.task-row:last-child { border-bottom:none; }
+.task-row:hover { background:rgba(255,255,255,0.015); }
+.task-name { flex:1; min-width:0; font-size:11.5px; font-weight:400; color:#bbb; line-height:1.35;
+  overflow:hidden; text-overflow:ellipsis; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; }
+
+/* Check button */
+.check-btn { display:flex; align-items:center; gap:4px; padding:3px 9px; border-radius:16px; cursor:pointer;
+  font-size:9px; font-weight:700; letter-spacing:0.3px; transition:all 0.15s; border:1.5px solid rgba(255,255,255,0.08);
+  background:rgba(255,255,255,0.02); color:var(--text3); flex-shrink:0; }
+.check-btn:hover { transform:scale(1.05); }
+.check-btn.done-orange { background:rgba(249,115,22,0.12); border-color:var(--orange); color:var(--orange); }
+.check-btn.done-blue { background:rgba(59,130,246,0.12); border-color:var(--blue); color:var(--blue); }
+.check-box { width:13px; height:13px; border-radius:3px; border:1.5px solid rgba(255,255,255,0.15);
+  display:flex; align-items:center; justify-content:center; transition:all 0.15s; }
+.check-box.checked-orange { background:var(--orange); border:none; }
+.check-box.checked-blue { background:var(--blue); border:none; }
+.check-svg { display:none; }
+.check-box.checked-orange .check-svg, .check-box.checked-blue .check-svg { display:block; }
+
+/* Owner badge */
+.owner-badge { display:inline-block; padding:1px 7px; border-radius:12px; font-size:9px; font-weight:700; letter-spacing:0.3px; }
+.owner-andres { background:rgba(249,115,22,0.12); color:var(--orange); border:1px solid rgba(249,115,22,0.2); }
+.owner-esteban { background:rgba(59,130,246,0.12); color:var(--blue); border:1px solid rgba(59,130,246,0.2); }
+
+/* Progress rings */
+.rings-grid { display:grid; grid-template-columns:repeat(auto-fit, minmax(100px,1fr)); gap:10px; margin-bottom:20px; }
+.ring-card { background:var(--surface); border-radius:12px; border:1px solid var(--border); padding:14px;
+  display:flex; flex-direction:column; align-items:center; gap:6px; }
+.ring-label { font-size:8px; font-weight:700; color:var(--text3); letter-spacing:1.5px; }
+
+/* Person cards */
+.person-grid { display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-bottom:20px; }
+@media(max-width:500px){ .person-grid{grid-template-columns:1fr;} }
+.person-card { border-radius:12px; padding:14px; }
+.person-card.andres { background:linear-gradient(135deg, rgba(249,115,22,0.06), var(--surface)); border:1px solid rgba(249,115,22,0.12); }
+.person-card.esteban { background:linear-gradient(135deg, rgba(59,130,246,0.06), var(--surface)); border:1px solid rgba(59,130,246,0.12); }
+.person-top { display:flex; justify-content:space-between; align-items:center; margin-bottom:8px; }
+.person-name { font-size:13px; font-weight:800; letter-spacing:0.3px; }
+.person-pct { font-size:20px; font-weight:900; font-family:'JetBrains Mono',monospace; }
+.progress-bar { height:4px; background:rgba(255,255,255,0.04); border-radius:2px; overflow:hidden; margin-bottom:6px; }
+.progress-fill { height:100%; border-radius:2px; transition:width 0.4s ease; }
+.person-sub { font-size:10px; color:var(--text3); margin-bottom:8px; }
+.person-freq { display:flex; gap:6px; }
+.person-freq-item { flex:1; text-align:center; }
+.person-freq-num { font-size:13px; font-weight:800; font-family:'JetBrains Mono',monospace; }
+.person-freq-label { font-size:7px; color:var(--text3); font-weight:700; letter-spacing:0.8px; }
+
+/* Heatmap */
+.heatmap-wrap { background:var(--surface); border-radius:12px; border:1px solid var(--border); padding:14px; }
+.heatmap-header { display:flex; align-items:center; justify-content:space-between; margin-bottom:10px; }
+.heatmap-title { font-size:10px; font-weight:700; color:var(--text2); letter-spacing:1.5px; }
+.heatmap-toggle { background:var(--orange-bg); border:1px solid rgba(249,115,22,0.2); color:var(--orange);
+  font-size:8px; font-weight:700; padding:3px 9px; border-radius:10px; cursor:pointer; letter-spacing:0.5px; }
+.heatmap-grid { display:grid; grid-template-columns:repeat(7, 22px); gap:2px; }
+.heatmap-day { width:22px; text-align:center; font-size:8px; color:var(--text3); font-weight:700; }
+.heatmap-cell { width:22px; height:22px; border-radius:4px; display:flex; align-items:center; justify-content:center;
+  font-size:9px; font-weight:500; border:1px solid rgba(255,255,255,0.025); transition:all 0.2s; cursor:default; }
+.heatmap-cell.today { border:1.5px solid var(--orange); font-weight:800; color:#fff !important; }
+.heatmaps-row { display:flex; gap:16px; flex-wrap:wrap; }
+.heatmap-months { display:grid; grid-template-columns:repeat(auto-fill, minmax(185px,1fr)); gap:14px; }
+.heatmap-month-label { font-size:10px; font-weight:700; color:var(--text2); letter-spacing:1.5px; margin-bottom:5px; }
+.legend { display:flex; align-items:center; gap:3px; margin-top:10px; justify-content:flex-end; }
+.legend-text { font-size:7px; color:var(--text3); }
+.legend-box { width:10px; height:10px; border-radius:2px; }
+
+/* Streak */
+.streak-wrap { text-align:center; padding-left:8px; border-left:1px solid var(--border); }
+.streak-num { font-size:22px; font-weight:900; font-family:'JetBrains Mono',monospace; line-height:1; }
+.streak-label { font-size:7px; color:var(--text3); letter-spacing:2px; font-weight:700; }
+
+/* Manage */
+.manage-header { display:flex; align-items:center; justify-content:space-between; margin-bottom:14px; }
+.add-btn { display:flex; align-items:center; gap:4px; padding:6px 14px; background:var(--orange-bg);
+  border:1px solid rgba(249,115,22,0.25); color:var(--orange); font-size:10px; font-weight:700;
+  border-radius:8px; cursor:pointer; letter-spacing:0.5px; }
+.add-form { background:rgba(249,115,22,0.03); border-radius:10px; border:1px solid rgba(249,115,22,0.12);
+  padding:12px; margin-bottom:14px; }
+.form-input { width:100%; padding:7px 10px; background:rgba(0,0,0,0.3); border:1px solid rgba(255,255,255,0.08);
+  border-radius:6px; color:#ddd; font-size:12px; outline:none; margin-bottom:7px; }
+.form-row { display:flex; gap:5px; align-items:center; flex-wrap:wrap; margin-bottom:7px; }
+.form-label { font-size:8px; color:var(--text3); font-weight:700; }
+.form-pill { padding:2px 8px; border-radius:10px; font-size:8px; font-weight:700; cursor:pointer;
+  border:1px solid var(--border); background:transparent; color:var(--text3); transition:all 0.15s; }
+.form-pill.sel-orange { background:rgba(249,115,22,0.12); color:var(--orange); border-color:rgba(249,115,22,0.3); }
+.form-pill.sel-blue { background:rgba(59,130,246,0.12); color:var(--blue); border-color:rgba(59,130,246,0.3); }
+.form-pill.sel-freq { background:var(--orange-bg); color:var(--orange); border-color:rgba(249,115,22,0.3); }
+.save-btn { padding:5px 14px; background:var(--orange); border:none; color:#fff; font-size:9px; font-weight:700;
+  border-radius:5px; cursor:pointer; }
+.cancel-btn { padding:5px 14px; background:rgba(255,255,255,0.04); border:1px solid var(--border);
+  color:var(--text2); font-size:9px; font-weight:700; border-radius:5px; cursor:pointer; }
+.manage-row { padding:8px 12px; border-bottom:1px solid rgba(255,255,255,0.025); display:flex; align-items:center; gap:6px; }
+.manage-row:last-child { border-bottom:none; }
+.manage-task-name { flex:1; min-width:0; font-size:11px; color:#aaa; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.manage-badges { display:flex; gap:3px; margin-top:2px; }
+.icon-btn { width:26px; height:26px; border-radius:6px; display:flex; align-items:center; justify-content:center;
+  cursor:pointer; flex-shrink:0; border:1px solid var(--border); background:rgba(255,255,255,0.02); color:var(--text3); }
+.icon-btn.del { background:rgba(239,68,68,0.05); border-color:rgba(239,68,68,0.1); color:var(--red); }
+.reset-btn { padding:6px 14px; background:rgba(239,68,68,0.05); border:1px solid rgba(239,68,68,0.12);
+  color:var(--red); font-size:9px; font-weight:700; border-radius:6px; cursor:pointer; letter-spacing:0.5px;
+  margin-top:16px; }
+
+/* My Tasks indicator */
+.my-indicator { font-size:9px; color:var(--text3); font-weight:500; font-style:italic; }
+</style>
+</head>
+<body>
+
+<!-- ═══ LOGIN SCREEN ═══ -->
+<div id="loginScreen" class="login-wrap">
+  <div class="login-card slide-up">
+    <div class="login-logo">AV OPS</div>
+    <div class="login-sub">ACCOUNTABILITY SYSTEM</div>
+    <button class="login-btn" onclick="login('Andres')">
+      <span class="dot" style="background:var(--orange)"></span>
+      Log in as Andres
+    </button>
+    <button class="login-btn" onclick="login('Esteban')">
+      <span class="dot" style="background:var(--blue)"></span>
+      Log in as Esteban
+    </button>
+  </div>
+</div>
+
+<!-- ═══ MAIN APP ═══ -->
+<div id="app" class="app">
+  <!-- Header -->
+  <div class="header">
+    <div class="header-inner">
+      <div class="header-top">
+        <div>
+          <div class="logo">AV OPS</div>
+          <div class="logo-sub">ACCOUNTABILITY DASHBOARD</div>
+        </div>
+        <div style="display:flex;align-items:center;gap:14px;">
+          <div id="headerRings" style="display:flex;align-items:center;gap:12px;"></div>
+          <div class="streak-wrap">
+            <div class="streak-num" id="streakNum" style="color:var(--text3)">0</div>
+            <div class="streak-label">STREAK</div>
+          </div>
+          <div class="user-pill">
+            <span class="user-dot" id="userDot"></span>
+            <span class="user-name" id="userName"></span>
+            <button class="logout-btn" onclick="logout()">OUT</button>
+          </div>
+        </div>
+      </div>
+      <div class="tabs">
+        <button class="tab active" data-tab="today" onclick="switchTab('today')">TODAY</button>
+        <button class="tab" data-tab="dashboard" onclick="switchTab('dashboard')">PROGRESS</button>
+        <button class="tab" data-tab="manage" onclick="switchTab('manage')">MANAGE</button>
+      </div>
+    </div>
+  </div>
+  <div class="content" id="content"></div>
+</div>
+
+<script>
+/* ═══════════════════════════════════════════════════════════════════
+   DATA & STATE
+   ═══════════════════════════════════════════════════════════════════ */
+const FREQ = ["daily","weekly","biweekly"];
+const FREQ_LABEL = {daily:"Daily",weekly:"Weekly",biweekly:"Biweekly"};
+const FREQ_COLOR = {daily:"#f97316",weekly:"#3b82f6",biweekly:"#a78bfa"};
+const PEOPLE = ["Andres","Esteban"];
+const pColor = p => p==="Andres"?"#f97316":"#3b82f6";
+
+const INIT_TASKS = [
+  {id:"d1",name:"Convert leads Esteban brings in — sales calls/messages",owner:["Andres"],frequency:"daily"},
+  {id:"d2",name:"Check Meta ads + note performance",owner:["Andres"],frequency:"daily"},
+  {id:"d3",name:"Building block (1hr deep work on growth)",owner:["Andres"],frequency:"daily"},
+  {id:"d4",name:"Check Projects Dashboard — deadlines, edits, upcoming shoots, assign jobs, communicate with clients",owner:["Esteban"],frequency:"daily"},
+  {id:"d5",name:"Social engagement: 20 likes, 15 comments on target accounts",owner:["Esteban"],frequency:"daily"},
+  {id:"d6",name:"Confirm tomorrow's shoots — gear, batteries, SD cards ready",owner:["Esteban"],frequency:"daily"},
+  {id:"d7",name:"Update project statuses in ARYEO",owner:["Esteban"],frequency:"daily"},
+  {id:"d8",name:"Send 15 targeted DMs (value-based offer — drone, 3D floor plan, no discounts)",owner:["Esteban"],frequency:"daily"},
+  {id:"d9",name:"Respond to outreach replies → hand warm leads to Andres",owner:["Esteban"],frequency:"daily"},
+  {id:"d10",name:"Capture 1 raw content piece on shoots (BTS) → upload to drive",owner:["Esteban"],frequency:"daily"},
+  {id:"d11",name:"Pull 10 expired listings from MLS → DM or email agent with portfolio sample",owner:["Esteban"],frequency:"daily"},
+  {id:"d12",name:"Search IG for 5 builders/contractors → DM with personalized audit pitch",owner:["Esteban"],frequency:"daily"},
+  {id:"d13",name:"Search Google Maps for 5 local businesses with bad photos → prospect & outreach",owner:["Esteban"],frequency:"daily"},
+  {id:"w1",name:"Review what performed this week — saves, shares, DMs → double down",owner:["Andres"],frequency:"weekly"},
+  {id:"w2",name:"Plan next week's IG content with sales objective (hooks, CTAs, formats)",owner:["Andres"],frequency:"weekly"},
+  {id:"w3",name:"Pick 1–2 pieces to boost with ads",owner:["Andres"],frequency:"weekly"},
+  {id:"w4",name:"Run and optimize Meta ads for the week",owner:["Andres"],frequency:"weekly"},
+  {id:"w5",name:"Identify what brought clients this week → double down",owner:["Andres"],frequency:"weekly"},
+  {id:"w6",name:"Review KPIs: leads, bookings, revenue, AOV, recurring client rate",owner:["Andres"],frequency:"weekly"},
+  {id:"w7",name:"Decide next week's ONE priority",owner:["Andres"],frequency:"weekly"},
+  {id:"w8",name:"Follow up with past leads/clients (value-based)",owner:["Andres"],frequency:"weekly"},
+  {id:"w9",name:"Schedule ALL content for the week — posts, stories, reels, photos, videos",owner:["Andres","Esteban"],frequency:"weekly"},
+  {id:"w10",name:"Upload new BTS content to the Marketing / AV Visuals folder",owner:["Andres","Esteban"],frequency:"weekly"},
+  {id:"w11",name:"Check all prospects are fulfilled and leads as well",owner:["Esteban","Andres"],frequency:"weekly"},
+  {id:"w12",name:"Update lead tracker + conversion stages",owner:["Esteban"],frequency:"weekly"},
+  {id:"w13",name:"Send AG Partners onboarding to new customers and retainers",owner:["Esteban"],frequency:"weekly"},
+  {id:"w14",name:"Update finance tracker",owner:["Esteban"],frequency:"weekly"},
+  {id:"w15",name:"Send referral reminder to current + past clients",owner:["Esteban"],frequency:"weekly"},
+  {id:"w16",name:"Ensure SOPs followed + quality control on deliverables",owner:["Esteban"],frequency:"weekly"},
+  {id:"w17",name:"Clean SD cards, organize hard drive, back up footage",owner:["Esteban"],frequency:"weekly"},
+  {id:"w18",name:"Archive projects older than 30 days",owner:["Esteban"],frequency:"weekly"},
+  {id:"w19",name:"Assign shooter for every project, log in ARYEO",owner:["Esteban"],frequency:"weekly"},
+  {id:"w20",name:"Follow 50 new accounts / unfollow 50 inactive (batched)",owner:["Esteban"],frequency:"weekly"},
+  {id:"w21",name:"Send 10 collab DMs",owner:["Esteban"],frequency:"weekly"},
+  {id:"w22",name:"Send follow-ups to all messages non-responded",owner:["Esteban"],frequency:"weekly"},
+  {id:"b1",name:"Full content creation day — batch shoot educational videos, BTS, agent tips, drone",owner:["Andres"],frequency:"biweekly"},
+  {id:"b2",name:"Plan next 2 weeks of posts (feeds, reels, stories, collabs)",owner:["Andres"],frequency:"biweekly"},
+  {id:"b3",name:"Review conversion funnels + adjust systems",owner:["Andres","Esteban"],frequency:"biweekly"},
+  {id:"b4",name:"Innovate — new ideas to implement in offer",owner:["Esteban","Andres"],frequency:"biweekly"},
+  {id:"b5",name:"Attend 1 networking event",owner:["Esteban","Andres"],frequency:"biweekly"},
+  {id:"b6",name:"Run payroll",owner:["Esteban"],frequency:"biweekly"},
+  {id:"b7",name:"Feedback with project manager",owner:["Andres","Esteban"],frequency:"biweekly"},
+];
+
+let currentUser = null;
+let currentTab = "today";
+let tasks = [];
+let comp = {};
+let filterPerson = "All";
+let filterFreq = "All";
+let showAddForm = false;
+let editingId = null;
+let yearView = false;
+
+/* ═══ Storage ══════════════════════════════════════════════════════ */
+const SK_TASKS = "avops_tasks_v4";
+const SK_COMP = "avops_comp_v4";
+
+function loadData() {
+  try { tasks = JSON.parse(localStorage.getItem(SK_TASKS)) || INIT_TASKS; } catch { tasks = INIT_TASKS; }
+  try { comp = JSON.parse(localStorage.getItem(SK_COMP)) || {}; } catch { comp = {}; }
+}
+function saveTasks() { localStorage.setItem(SK_TASKS, JSON.stringify(tasks)); }
+function saveComp() { localStorage.setItem(SK_COMP, JSON.stringify(comp)); }
+
+/* ═══ Date utils ═══════════════════════════════════════════════════ */
+function todayStr() {
+  const d=new Date();
+  return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`;
+}
+function weekNum(ds) {
+  const d=new Date(ds+"T00:00:00"), j=new Date(d.getFullYear(),0,1);
+  return Math.ceil(((d-j)/86400000+j.getDay()+1)/7);
+}
+function weekKey(ds){ return `${new Date(ds+"T00:00:00").getFullYear()}-W${String(weekNum(ds)).padStart(2,"0")}`; }
+function biweekKey(ds){ const w=weekNum(ds),y=new Date(ds+"T00:00:00").getFullYear(); return `${y}-BW${String(Math.ceil(w/2)).padStart(2,"0")}`; }
+function periodKey(freq,ds){ return freq==="daily"?ds:freq==="weekly"?weekKey(ds):biweekKey(ds); }
+function daysInMonth(y,m){ return new Date(y,m+1,0).getDate(); }
+
+function isDone(tid,owner,freq){ return !!comp[`${tid}::${owner}::${periodKey(freq,todayStr())}`]; }
+function toggle(tid,owner){
+  const t=tasks.find(x=>x.id===tid); if(!t)return;
+  const k=`${tid}::${owner}::${periodKey(t.frequency,todayStr())}`;
+  if(comp[k]) delete comp[k]; else comp[k]=Date.now();
+  saveComp(); render();
+}
+
+/* ═══ Progress calcs ═══════════════════════════════════════════════ */
+function calcPct(freq, person="All"){
+  const ds=todayStr(), pk=periodKey(freq,ds);
+  let total=0,done=0;
+  tasks.filter(t=>t.frequency===freq).forEach(t=>{
+    t.owner.forEach(o=>{ if(person!=="All"&&o!==person)return; total++; if(comp[`${t.id}::${o}::${pk}`])done++; });
+  });
+  return total>0?(done/total)*100:0;
+}
+function overallPct(){
+  const ds=todayStr(); let total=0,done=0;
+  tasks.forEach(t=>{ const pk=periodKey(t.frequency,ds); t.owner.forEach(o=>{total++;if(comp[`${t.id}::${o}::${pk}`])done++;}); });
+  return total>0?(done/total)*100:0;
+}
+function personPct(person){
+  const ds=todayStr(); let total=0,done=0;
+  tasks.forEach(t=>{ if(!t.owner.includes(person))return; const pk=periodKey(t.frequency,ds); total++; if(comp[`${t.id}::${person}::${pk}`])done++; });
+  return total>0?(done/total)*100:0;
+}
+function getStreak(){
+  const dailyT=tasks.filter(t=>t.frequency==="daily"); if(!dailyT.length)return 0;
+  let streak=0;
+  // check today
+  const ts=todayStr(); let allToday=true;
+  for(const t of dailyT){for(const o of t.owner){if(!comp[`${t.id}::${o}::${ts}`]){allToday=false;break;}}if(!allToday)break;}
+  if(allToday)streak++;
+  const d=new Date(); d.setDate(d.getDate()-1);
+  for(let i=0;i<365;i++){
+    const ds=`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`;
+    let ok=true;
+    for(const t of dailyT){for(const o of t.owner){if(!comp[`${t.id}::${o}::${ds}`]){ok=false;break;}}if(!ok)break;}
+    if(!ok)break; streak++; d.setDate(d.getDate()-1);
+  }
+  return streak;
+}
+
+/* ═══ SVG helpers ══════════════════════════════════════════════════ */
+function ringSVG(pct,size,sw,color){
+  const r=(size-sw)/2, c=2*Math.PI*r, off=c-(pct/100)*c;
+  return `<svg width="${size}" height="${size}" style="transform:rotate(-90deg)">
+    <circle cx="${size/2}" cy="${size/2}" r="${r}" fill="none" stroke="rgba(255,255,255,0.05)" stroke-width="${sw}"/>
+    <circle cx="${size/2}" cy="${size/2}" r="${r}" fill="none" stroke="${color}" stroke-width="${sw}"
+      stroke-dasharray="${c}" stroke-dashoffset="${off}" stroke-linecap="round" style="transition:stroke-dashoffset 0.5s ease"/>
+  </svg>`;
+}
+
+function ringCard(pct,size,sw,color,numSize,label){
+  return `<div style="position:relative;width:${size}px;height:${size}px">
+    ${ringSVG(pct,size,sw,color)}
+    <div style="position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center">
+      <span style="font-size:${numSize}px;font-weight:900;color:${color};font-family:'JetBrains Mono',monospace">${Math.round(pct)}</span>
+      <span style="font-size:5px;color:#666;font-weight:700;letter-spacing:0.8px">%</span>
+    </div>
+  </div>`;
+}
+
+function checkSVG(){ return `<svg class="check-svg" width="8" height="8" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round"><polyline points="20 6 9 17 4 12"/></svg>`; }
+
+/* ═══ LOGIN / LOGOUT ═══════════════════════════════════════════════ */
+function login(user){
+  currentUser = user;
+  localStorage.setItem("avops_user", user);
+  document.getElementById("loginScreen").style.display="none";
+  document.getElementById("app").classList.add("active");
+  document.getElementById("userName").textContent=user;
+  document.getElementById("userDot").style.background=pColor(user);
+  loadData();
+  render();
+}
+function logout(){
+  currentUser=null;
+  localStorage.removeItem("avops_user");
+  document.getElementById("app").classList.remove("active");
+  document.getElementById("loginScreen").style.display="flex";
+}
+// Auto-login
+window.addEventListener("DOMContentLoaded",()=>{
+  const saved=localStorage.getItem("avops_user");
+  if(saved && PEOPLE.includes(saved)) login(saved); 
+});
+
+function switchTab(tab){
+  currentTab=tab;
+  document.querySelectorAll(".tab").forEach(t=>t.classList.toggle("active",t.dataset.tab===tab));
+  editingId=null; showAddForm=false;
+  render();
+}
+
+/* ═══ RENDER ═══════════════════════════════════════════════════════ */
+function render(){
+  // Header rings
+  const hr = PEOPLE.map(p=>{
+    const pct=personPct(p), col=pColor(p);
+    return `<div style="text-align:center">
+      <div style="position:relative;width:40px;height:40px">${ringSVG(pct,40,3,col)}
+        <div style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center">
+          <span style="font-size:9px;font-weight:800;color:${col}">${Math.round(pct)}</span>
+        </div>
+      </div>
+      <div style="font-size:7px;color:#555;font-weight:700;letter-spacing:0.8px;margin-top:1px">${p.toUpperCase()}</div>
+    </div>`;
+  }).join("");
+  document.getElementById("headerRings").innerHTML=hr;
+  
+  const s=getStreak();
+  const sn=document.getElementById("streakNum");
+  sn.textContent=s;
+  sn.style.color=s>0?"var(--orange)":"var(--text3)";
+
+  const el=document.getElementById("content");
+  if(currentTab==="today") el.innerHTML=renderToday();
+  else if(currentTab==="dashboard") el.innerHTML=renderDashboard();
+  else el.innerHTML=renderManage();
+}
+
+/* ═══ TODAY TAB ════════════════════════════════════════════════════ */
+function renderToday(){
+  let html=`<div class="fade-in">`;
+  // filters
+  html+=`<div class="filters">
+    <button class="fbtn ${filterPerson==="All"?"active":""}" onclick="setFilter('person','All')">ALL</button>
+    ${PEOPLE.map(p=>`<button class="fbtn ${filterPerson===p?(p==="Andres"?"active":"active-blue"):""}" onclick="setFilter('person','${p}')">${p.toUpperCase()}</button>`).join("")}
+    <div class="sep"></div>
+    <button class="fbtn ${filterFreq==="All"?"active-gray":""}" onclick="setFilter('freq','All')">ALL FREQ</button>
+    ${FREQ.map(f=>`<button class="fbtn ${filterFreq===f?"active":""}" style="${filterFreq===f?`background:${FREQ_COLOR[f]}12;color:${FREQ_COLOR[f]};border-color:${FREQ_COLOR[f]}33`:""}" onclick="setFilter('freq','${f}')">${FREQ_LABEL[f].toUpperCase()}</button>`).join("")}
+  </div>`;
+
+  FREQ.forEach(freq=>{
+    if(filterFreq!=="All"&&filterFreq!==freq) return;
+    const ft=tasks.filter(t=>t.frequency===freq&&(filterPerson==="All"||t.owner.includes(filterPerson)));
+    if(!ft.length) return;
+    const ds=todayStr(), pk=periodKey(freq,ds);
+    let total=0,done=0;
+    ft.forEach(t=>t.owner.forEach(o=>{if(filterPerson!=="All"&&o!==filterPerson)return;total++;if(comp[`${t.id}::${o}::${pk}`])done++;}));
+
+    html+=`<div style="margin-bottom:18px">
+      <div class="freq-header">
+        <div style="display:flex;align-items:center">
+          <div class="freq-bar" style="background:${FREQ_COLOR[freq]}"></div>
+          <span class="freq-label" style="color:${FREQ_COLOR[freq]}">${FREQ_LABEL[freq].toUpperCase()}</span>
+          <span class="freq-count">(${ft.length} tasks)</span>
+        </div>
+        <span class="freq-score" style="color:${done===total&&total>0?"var(--green)":"var(--text3)"}">${done}/${total}</span>
+      </div>
+      <div class="task-group">`;
+
+    ft.forEach((task,i)=>{
+      const owners = filterPerson==="All"?task.owner:task.owner.filter(o=>o===filterPerson);
+      const isMine = task.owner.includes(currentUser);
+      html+=`<div class="task-row">
+        <div class="task-name">${task.name}</div>
+        <div style="display:flex;gap:5px;align-items:center;flex-shrink:0">`;
+      
+      owners.forEach(owner=>{
+        const d=isDone(task.id,owner,task.frequency);
+        const col=pColor(owner);
+        const cls=d?(owner==="Andres"?"done-orange":"done-blue"):"";
+        const chkCls=d?(owner==="Andres"?"checked-orange":"checked-blue"):"";
+        const canClick = owner===currentUser;
+        html+=`<button class="check-btn ${cls}" ${canClick?`onclick="toggle('${task.id}','${owner}')"`:""}
+          style="${!canClick?"opacity:0.6;cursor:default":""}">
+          <div class="check-box ${chkCls}">${checkSVG()}</div>${owner}</button>`;
+      });
+      html+=`</div></div>`;
+    });
+    html+=`</div></div>`;
+  });
+  html+=`</div>`;
+  return html;
+}
+
+/* ═══ DASHBOARD TAB ════════════════════════════════════════════════ */
+function renderDashboard(){
+  let html=`<div class="fade-in">`;
+  // Rings
+  html+=`<div class="rings-grid">
+    <div class="ring-card">${ringCard(overallPct(),68,5,"#f97316",15,"OVERALL")}<span class="ring-label">OVERALL</span></div>
+    ${FREQ.map(f=>`<div class="ring-card">${ringCard(calcPct(f),68,5,FREQ_COLOR[f],15)}<span class="ring-label">${FREQ_LABEL[f].toUpperCase()}</span></div>`).join("")}
+  </div>`;
+
+  // Person cards
+  html+=`<div class="person-grid">`;
+  PEOPLE.forEach(p=>{
+    const col=pColor(p), pct=personPct(p), cls=p.toLowerCase();
+    const myTasks=tasks.filter(t=>t.owner.includes(p));
+    const ds=todayStr();
+    let total=0,done=0;
+    myTasks.forEach(t=>{const pk=periodKey(t.frequency,ds);total++;if(comp[`${t.id}::${p}::${pk}`])done++;});
+    html+=`<div class="person-card ${cls}">
+      <div class="person-top">
+        <span class="person-name" style="color:${col}">${p}</span>
+        <span class="person-pct" style="color:${col}">${Math.round(pct)}%</span>
+      </div>
+      <div class="progress-bar"><div class="progress-fill" style="width:${pct}%;background:${col}"></div></div>
+      <div class="person-sub">${done} of ${total} tasks complete</div>
+      <div class="person-freq">
+        ${FREQ.map(f=>`<div class="person-freq-item">
+          <div class="person-freq-num" style="color:${calcPct(f,p)>0?col:"#333"}">${Math.round(calcPct(f,p))}%</div>
+          <div class="person-freq-label">${FREQ_LABEL[f].slice(0,3).toUpperCase()}</div>
+        </div>`).join("")}
+      </div>
+    </div>`;
+  });
+  html+=`</div>`;
+
+  // Heatmap
+  html+=`<div class="heatmap-wrap">
+    <div class="heatmap-header">
+      <span class="heatmap-title">DAILY COMPLETION HEATMAP</span>
+      <button class="heatmap-toggle" onclick="yearView=!yearView;render()">${yearView?"THIS MONTH":"YEAR VIEW"}</button>
+    </div>`;
+  if(yearView){
+    html+=`<div class="heatmap-months">`;
+    const now=new Date();
+    for(let i=0;i<12;i++) html+=renderHeatmapMonth(i-now.getMonth());
+    html+=`</div>`;
+  } else {
+    html+=`<div class="heatmaps-row">${renderHeatmapMonth(0)}${renderHeatmapMonth(-1)}</div>`;
+  }
+  html+=`<div class="legend">
+    <span class="legend-text">Less</span>
+    ${[0.04,0.2,0.4,0.65,1].map(op=>`<div class="legend-box" style="background:rgba(249,115,22,${op})"></div>`).join("")}
+    <span class="legend-text">More</span>
+  </div></div>`;
+
+  html+=`</div>`;
+  return html;
+}
+
+function renderHeatmapMonth(offset){
+  const now=new Date();
+  const target=new Date(now.getFullYear(),now.getMonth()+offset,1);
+  const y=target.getFullYear(), m=target.getMonth();
+  const dim=daysInMonth(y,m), fd=new Date(y,m,1).getDay();
+  const mn=target.toLocaleString("default",{month:"short"}).toUpperCase();
+  const dailyT=tasks.filter(t=>t.frequency==="daily");
+  const ts=todayStr();
+
+  let html=`<div><div class="heatmap-month-label">${mn} ${y}</div><div class="heatmap-grid">`;
+  ["S","M","T","W","T","F","S"].forEach(d=>{ html+=`<div class="heatmap-day">${d}</div>`; });
+  for(let i=0;i<fd;i++) html+=`<div style="width:22px;height:22px"></div>`;
+  for(let d=1;d<=dim;d++){
+    const ds=`${y}-${String(m+1).padStart(2,"0")}-${String(d).padStart(2,"0")}`;
+    const isToday=ds===ts;
+    const isFuture=new Date(ds+"T00:00:00")>now&&!isToday;
+    let done=0,total=0;
+    dailyT.forEach(t=>{t.owner.forEach(o=>{total++;if(comp[`${t.id}::${o}::${ds}`])done++;});});
+    const pct=total>0?done/total:0;
+    const bg=isFuture?"rgba(255,255,255,0.015)":pct===0?"rgba(255,255,255,0.03)":`rgba(249,115,22,${(0.15+pct*0.85).toFixed(2)})`;
+    const color=isFuture?"#333":isToday?"#fff":pct>0.5?"#fff":"#555";
+    html+=`<div class="heatmap-cell${isToday?" today":""}" style="background:${bg};color:${color}" title="${ds}: ${Math.round(pct*100)}%">${d}</div>`;
+  }
+  html+=`</div></div>`;
+  return html;
+}
+
+/* ═══ MANAGE TAB ═══════════════════════════════════════════════════ */
+function renderManage(){
+  let html=`<div class="fade-in">
+    <div class="manage-header">
+      <span style="font-size:12px;font-weight:700;color:var(--text2)">All Tasks (${tasks.length})</span>
+      <button class="add-btn" onclick="showAddForm=true;editingId=null;render()">
+        <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+        ADD TASK
+      </button>
+    </div>`;
+  
+  // Filters
+  html+=`<div class="filters">
+    <button class="fbtn ${filterFreq==="All"?"active-gray":""}" onclick="setFilter('freq','All')">ALL</button>
+    ${FREQ.map(f=>`<button class="fbtn ${filterFreq===f?"active":""}" onclick="setFilter('freq','${f}')">${FREQ_LABEL[f].toUpperCase()}</button>`).join("")}
+  </div>`;
+
+  // Add form
+  if(showAddForm){
+    html+=`<div class="add-form" id="addForm">
+      <div style="font-size:9px;font-weight:700;color:var(--orange);letter-spacing:1px;margin-bottom:6px">NEW TASK</div>
+      <input class="form-input" id="newName" placeholder="Task name..." />
+      <div class="form-row">
+        <span class="form-label">OWNER:</span>
+        ${PEOPLE.map(p=>`<button class="form-pill" id="newOwn_${p}" onclick="toggleNewOwner('${p}')">${p}</button>`).join("")}
+        <span class="form-label" style="margin-left:6px">FREQ:</span>
+        ${FREQ.map(f=>`<button class="form-pill" id="newFreq_${f}" onclick="setNewFreq('${f}')">${FREQ_LABEL[f]}</button>`).join("")}
+      </div>
+      <div style="display:flex;gap:5px">
+        <button class="save-btn" onclick="addTask()">SAVE</button>
+        <button class="cancel-btn" onclick="showAddForm=false;render()">CANCEL</button>
+      </div>
+    </div>`;
+  }
+
+  FREQ.forEach(freq=>{
+    if(filterFreq!=="All"&&filterFreq!==freq) return;
+    const ft=tasks.filter(t=>t.frequency===freq);
+    if(!ft.length) return;
+    html+=`<div style="margin-bottom:16px">
+      <div style="display:flex;align-items:center;gap:5px;margin-bottom:5px">
+        <div class="freq-bar" style="background:${FREQ_COLOR[freq]};height:12px"></div>
+        <span style="font-size:9px;font-weight:800;color:${FREQ_COLOR[freq]};letter-spacing:1.5px">${FREQ_LABEL[freq].toUpperCase()} — ${ft.length}</span>
+      </div>
+      <div class="task-group">`;
+    ft.forEach(task=>{
+      if(editingId===task.id){
+        html+=`<div style="padding:12px">
+          <input class="form-input" id="editName" value="${task.name.replace(/"/g,'&quot;')}" />
+          <div class="form-row">
+            <span class="form-label">OWNER:</span>
+            ${PEOPLE.map(p=>`<button class="form-pill" id="editOwn_${p}" onclick="toggleEditOwner('${p}')">${p}</button>`).join("")}
+            <span class="form-label" style="margin-left:6px">FREQ:</span>
+            ${FREQ.map(f=>`<button class="form-pill" id="editFreq_${f}" onclick="setEditFreq('${f}')">${FREQ_LABEL[f]}</button>`).join("")}
+          </div>
+          <div style="display:flex;gap:4px">
+            <button class="save-btn" onclick="saveEditTask()">SAVE</button>
+            <button class="cancel-btn" onclick="editingId=null;render()">CANCEL</button>
+          </div>
+        </div>`;
+      } else {
+        html+=`<div class="manage-row">
+          <div style="flex:1;min-width:0">
+            <div class="manage-task-name">${task.name}</div>
+            <div class="manage-badges">${task.owner.map(o=>`<span class="owner-badge owner-${o.toLowerCase()}">${o}</span>`).join("")}</div>
+          </div>
+          <button class="icon-btn" onclick="startEdit('${task.id}')">
+            <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M11 4H4a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 013 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+          </button>
+          <button class="icon-btn del" onclick="deleteTask('${task.id}')">
+            <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 01-2 2H7a2 2 0 01-2-2V6m3 0V4a2 2 0 012-2h4a2 2 0 012 2v2"/></svg>
+          </button>
+        </div>`;
+      }
+    });
+    html+=`</div></div>`;
+  });
+
+  html+=`<button class="reset-btn" onclick="resetAll()">RESET TO DEFAULTS</button>`;
+  html+=`</div>`;
+  return html;
+}
+
+/* ═══ ACTION HANDLERS ══════════════════════════════════════════════ */
+function setFilter(type,val){
+  if(type==="person") filterPerson=val;
+  else filterFreq=val;
+  render();
+}
+
+// New task state
+let newOwners=[], newFreq="daily";
+function toggleNewOwner(p){
+  const i=newOwners.indexOf(p);
+  if(i>=0) newOwners.splice(i,1); else newOwners.push(p);
+  updateNewForm();
+}
+function setNewFreq(f){ newFreq=f; updateNewForm(); }
+function updateNewForm(){
+  PEOPLE.forEach(p=>{
+    const el=document.getElementById("newOwn_"+p);
+    if(el) el.className="form-pill"+(newOwners.includes(p)?(p==="Andres"?" sel-orange":" sel-blue"):"");
+  });
+  FREQ.forEach(f=>{
+    const el=document.getElementById("newFreq_"+f);
+    if(el) el.className="form-pill"+(newFreq===f?" sel-freq":"");
+  });
+}
+function addTask(){
+  const name=document.getElementById("newName")?.value?.trim();
+  if(!name||!newOwners.length) return;
+  const id=Date.now().toString(36)+Math.random().toString(36).slice(2,5);
+  tasks.push({id,name,owner:[...newOwners],frequency:newFreq});
+  saveTasks(); showAddForm=false; newOwners=[]; newFreq="daily"; render();
+}
+
+// Edit task state
+let editOwners=[], editFreq="daily";
+function startEdit(id){
+  const t=tasks.find(x=>x.id===id); if(!t)return;
+  editingId=id; editOwners=[...t.owner]; editFreq=t.frequency;
+  showAddForm=false;
+  render();
+  setTimeout(()=>{
+    PEOPLE.forEach(p=>{
+      const el=document.getElementById("editOwn_"+p);
+      if(el) el.className="form-pill"+(editOwners.includes(p)?(p==="Andres"?" sel-orange":" sel-blue"):"");
+    });
+    FREQ.forEach(f=>{
+      const el=document.getElementById("editFreq_"+f);
+      if(el) el.className="form-pill"+(editFreq===f?" sel-freq":"");
+    });
+  },10);
+}
+function toggleEditOwner(p){
+  const i=editOwners.indexOf(p);
+  if(i>=0)editOwners.splice(i,1);else editOwners.push(p);
+  PEOPLE.forEach(pp=>{
+    const el=document.getElementById("editOwn_"+pp);
+    if(el)el.className="form-pill"+(editOwners.includes(pp)?(pp==="Andres"?" sel-orange":" sel-blue"):"");
+  });
+}
+function setEditFreq(f){
+  editFreq=f;
+  FREQ.forEach(ff=>{
+    const el=document.getElementById("editFreq_"+ff);
+    if(el)el.className="form-pill"+(editFreq===ff?" sel-freq":"");
+  });
+}
+function saveEditTask(){
+  const name=document.getElementById("editName")?.value?.trim();
+  if(!name||!editOwners.length)return;
+  const t=tasks.find(x=>x.id===editingId);
+  if(t){t.name=name;t.owner=[...editOwners];t.frequency=editFreq;}
+  saveTasks(); editingId=null; render();
+}
+function deleteTask(id){
+  if(!confirm("Delete this task?"))return;
+  tasks=tasks.filter(t=>t.id!==id);
+  saveTasks(); render();
+}
+function resetAll(){
+  if(!confirm("Reset all tasks to defaults? This will clear completion history too."))return;
+  tasks=[...INIT_TASKS.map(t=>({...t,owner:[...t.owner]}))];
+  comp={};
+  saveTasks(); saveComp(); render();
+}
+
+// Init add form after render
+const observer = new MutationObserver(()=>{
+  if(showAddForm){ setTimeout(updateNewForm,5); }
+});
+observer.observe(document.getElementById("content")||document.body, {childList:true,subtree:true});
+</script>
+</body>
+</html>
